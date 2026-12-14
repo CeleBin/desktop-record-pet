@@ -1,3 +1,4 @@
+import {appearance} from './appearance.js'
 import {createClient} from '@supabase/supabase-js'
 import {mockIPC,mockWindows} from '@tauri-apps/api/mocks'
 
@@ -99,7 +100,9 @@ function write(cmd,{id,request:r,update,recordId,folderId,tagIds,name,color,pare
 }
 let queue=Promise.resolve()
 mockWindows('main-panel')
+const webSettings=appearance(bar)
 mockIPC(async(cmd,args={})=>{
+  if(cmd==='get_all_settings')return webSettings()
   switch(cmd){
     case 'list_records':return list(args.filter)
     case 'get_record_detail':return detail(args.id)

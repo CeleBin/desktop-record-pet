@@ -1,3 +1,4 @@
+import {appearance} from './appearance.js'
 import {mockIPC,mockWindows} from '@tauri-apps/api/mocks'
 mockWindows('main-panel')
 let token=location.hash.slice(1)||sessionStorage.getItem('pet-key')
@@ -25,7 +26,9 @@ async function api(cmd,args={}){
 }
 const reads=['list_records','list_note_folders','list_tags','get_record_detail','get_all_settings','list_record_tags']
 let queue=Promise.resolve()
+const webSettings=appearance(bar)
 mockIPC(async(cmd,args={})=>{
+  if(cmd==='get_all_settings')return webSettings(await api(cmd,args))
  if(reads.includes(cmd)){
    const data=await api(cmd,args)
    if(cmd==='list_records'||cmd==='get_record_detail')for(const n of [].concat(data))if(!versions.has(n.id))versions.set(n.id,n.updated_at)
