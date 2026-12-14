@@ -32,3 +32,25 @@ for each row when (
    or (old.body->>'content') is distinct from (new.body->>'content'))
 ) execute function public.save_pet_revision();
 commit;
+
+begin;
+alter table public.pet_note_history add column if not exists reason text not null default 'edit';
+
+-- Lock the current row and reserve its version number for the snapshot.
+create or replace function public.snapshot_pet_note(p_id text,p_version integer)
+returns integer language plpgsql security definer set search_path='' as $$
+declare item public.pet_items%rowtype;
+begin
+  select * into strict item from public.pet_items
+    where owner=auth.uid() and kind='note' and id=p_id and not deleted and version=p_version
+    for update;
+  insert into public.pet_note_history(owner,note_id,version,title,content,reason)
+    values(item.owner,item.id,item.version,item.body->>'title',item.body->>'content','manual');
+  update public.pet_items set body=body
+    where owner=item.owner and kind='note' and id=p_id returning version into p_version;
+  return p_version;
+end;
+$$;
+revoke all on function public.snapshot_pet_note(text,integer) from public,anon;
+grant execute on function public.snapshot_pet_note(text,integer) to authenticated;
+commit;

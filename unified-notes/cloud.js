@@ -98,12 +98,34 @@ function write(cmd,{id,request:r,update,recordId,folderId,tagIds,name,color,pare
   }
   throw Error('云端暂不支持此操作')
 }
+async function listHistory({id,before}){
+  let q=client.from('pet_note_history').select('*').eq('note_id',id)
+  if(before!==null)q=q.lt('version',before)
+  const {data,error}=await q.order('version',{ascending:false}).limit(20)
+  if(error)throw Error('历史读取失败，请检查网络并确认已执行 history.sql')
+  return data
+}
+async function changeHistory({id,expected,version}){
+  const current=cache.note.get(id)
+  if(!current||current.body.updated_at!==expected)throw Error('笔记有变化，请先重新读取')
+  if(version===null){
+    const {data,error}=await client.rpc('snapshot_pet_note',{p_id:id,p_version:current.version})
+    if(error)throw Error(error.code==='PGRST202'?'请更新 history.sql 以启用手动快照':'保存快照失败，请重新读取并核对版本')
+    current.version=data
+    return detail(id)
+  }
+  const {data,error}=await client.from('pet_note_history').select('title,content')
+    .eq('note_id',id).eq('version',version).single()
+  if(error)throw Error('无法读取此版本')
+  return save('note',id,data)
+}
 let queue=Promise.resolve()
 mockWindows('main-panel')
 const webSettings=appearance(bar)
 mockIPC(async(cmd,args={})=>{
   if(cmd==='get_all_settings')return webSettings()
   switch(cmd){
+    case 'list_note_history':await queue;return listHistory(args)
     case 'list_records':return list(args.filter)
     case 'get_record_detail':return detail(args.id)
     case 'list_tags':return values('tag')
@@ -112,7 +134,7 @@ mockIPC(async(cmd,args={})=>{
   }
   if(cmd.startsWith('plugin:'))return null
   if(/^(list_|get_|search_)/.test(cmd))return []
-  const job=queue.then(()=>write(cmd,args))
+  const job=queue.then(()=>cmd==='change_note_history'?changeHistory(args):write(cmd,args))
   queue=job.then(()=>status('已保存到云端'),e=>status(e.message))
   return job
 },{shouldMockEvents:true})
@@ -132,8 +154,6 @@ async function start(signIn){
     document.body.prepend(bar)
     document.querySelector('#root').style.height='calc(100dvh - 34px)'
     await import('../src/main.tsx')
-    const {addHistory}=await import('./history.js')
-    addHistory({bar,client,cache,save,pending:()=>queue,status})
   }catch(e){
     if(login.isConnected)message.textContent=e.message||'连接失败，请检查项目配置'
     else status('界面加载失败，请重新读取')

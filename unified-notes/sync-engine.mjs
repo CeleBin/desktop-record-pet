@@ -1,3 +1,4 @@
+import {enableHistory} from './sqlite-history.mjs'
 import {createHash,randomUUID} from 'node:crypto'
 import {backup} from 'node:sqlite'
 import {existsSync} from 'node:fs'
@@ -52,6 +53,7 @@ export async function setup(db,owner,file){
   const bound=db.prepare("select name from sqlite_master where type='table' and name='pet_sync_account'").get()
   if(bound){
     if(db.prepare('select owner from pet_sync_account').get()?.owner!==owner)throw Error('当前数据库已绑定其他账号')
+    enableHistory(db)
     return
   }
   if(file){
@@ -59,6 +61,7 @@ export async function setup(db,owner,file){
     await backup(db,file)
   }
   transaction(db,()=>{
+    enableHistory(db)
     db.exec(`create table pet_sync_account(owner text primary key,last_sync text);
       create table pet_sync_base(kind text,id text,hash text,version integer,primary key(kind,id))`)
     db.prepare('insert into pet_sync_account(owner) values(?)').run(owner)

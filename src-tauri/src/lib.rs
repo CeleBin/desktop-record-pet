@@ -5,6 +5,7 @@ mod credentials;
 mod db;
 mod errors;
 mod models;
+mod note_history;
 mod screenshot;
 mod single_instance;
 mod windows;
@@ -264,6 +265,8 @@ pub fn run() {
             // Task 7: record & task browsing
             commands::list_records,
             commands::get_record_detail,
+            note_history::list_note_history,
+            note_history::change_note_history,
             commands::list_knowledge_memory,
             commands::get_knowledge_memory_detail,
             commands::update_record,

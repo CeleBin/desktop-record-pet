@@ -39,8 +39,12 @@ test('按用户隔离、阻止越权、冲突及重复导入',async t=>{
     update pet_items set body='{"content":"第二版"}';
     update pet_items set body='{"content":"第一版"}';`)
   assert.deepEqual((await db.query(revisions)).rows.map(x=>x.content),[null,'第一版','第二版'])
+  assert.equal((await db.query("select public.snapshot_pet_note('n',5) as v")).rows[0].v,6)
+  await assert.rejects(db.query("select public.snapshot_pet_note('n',5)"))
+  assert.equal((await db.query("select reason from pet_note_history where version=5")).rows[0].reason,'manual')
   await assert.rejects(db.query('delete from pet_note_history'))
   await db.exec(`set app.uid='${b}'`)
+  await assert.rejects(db.query("select public.snapshot_pet_note('n',6)"))
   assert.equal((await db.query(revisions)).rows.length,0)
   assert.equal((await db.query('select * from pet_items')).rows.length,0)
   assert.equal((await db.query('update pet_items set deleted=true returning id')).rows.length,0)

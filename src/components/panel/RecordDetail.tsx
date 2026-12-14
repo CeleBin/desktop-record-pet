@@ -1,3 +1,4 @@
+import { NoteHistoryDialog } from "./NoteHistoryDialog";
 import {
   useCallback,
   useEffect,
@@ -396,6 +397,7 @@ export function RecordDetail({
   growthPreviewEnabled,
 }: RecordDetailProps) {
   const [editingTitle, setEditingTitle] = useState(false);
+  const [historyEpoch, setHistoryEpoch] = useState(0);
   const [editingContent, setEditingContent] = useState(false);
   const [draftRecordId, setDraftRecordId] = useState<string | null>(null);
   const [titleDraft, setTitleDraft] = useState("");
@@ -1295,6 +1297,26 @@ export function RecordDetail({
               aria-label="文档标题"
               className="min-w-40 flex-1 bg-transparent px-1 py-1 text-base font-medium text-text outline-none placeholder:text-text-muted"
             />
+            {record.type === "note" && (
+              <NoteHistoryDialog
+                key={record.id}
+                record={record}
+                dirty={isSavingContent || !!saveError ||
+                  titleDraft.trim() !== (record.title ?? "").trim() ||
+                  contentDraft.trim() !== (record.content ?? "").trim()}
+                onRestore={(next) => {
+                  editSessionRef.current = writeQueueRef.current.beginSession();
+                  pendingContentSaveRef.current = null;
+                  pendingTitleSaveRef.current = null;
+                  lastSavedContentRef.current = next.content ?? "";
+                  lastSavedTitleRef.current = next.title ?? "";
+                  setTitleDraft(next.title ?? "");
+                  setContentDraft(next.content ?? "");
+                  setHistoryEpoch(n => n + 1);
+                  hydrateRecord(next);
+                }}
+              />
+            )}
             <span className="whitespace-nowrap text-[11px] text-text-muted">Ctrl+S 立即保存</span>
             {saveError ? (
               <span
@@ -1759,7 +1781,7 @@ export function RecordDetail({
             ) : (
               /* ── Edit view: WYSIWYG (BlockNote) rich-text editor ── */
               <MarkdownEditor
-                key={record.id}
+                key={record.id + ":" + historyEpoch}
                 markdown={contentDraft}
                 onChange={setContentDraft}
                 onSave={(latestMarkdown) => saveContent(latestMarkdown)}

@@ -47,7 +47,7 @@ pub struct AiApiKeyStatus {
     pub configured: bool,
 }
 
-fn emit_data_changed(app: &AppHandle) -> AppResult<()> {
+pub(crate) fn emit_data_changed(app: &AppHandle) -> AppResult<()> {
     app.emit(DATA_CHANGED_EVENT, ())
         .map_err(|error| AppError::State(error.to_string()))
 }

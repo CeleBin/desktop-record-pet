@@ -29,14 +29,16 @@ let queue=Promise.resolve()
 const webSettings=appearance(bar)
 mockIPC(async(cmd,args={})=>{
   if(cmd==='get_all_settings')return webSettings(await api(cmd,args))
+ if(cmd==='list_note_history'){await queue;return api(cmd,args)}
+ if(cmd==='change_note_history'&&!editing)throw Error('请先在顶部允许写回桌宠')
  if(reads.includes(cmd)){
    const data=await api(cmd,args)
    if(cmd==='list_records'||cmd==='get_record_detail')for(const n of [].concat(data))if(!versions.has(n.id))versions.set(n.id,n.updated_at)
    return data
  }
- if(['update_record','create_record'].includes(cmd)&&editing){
+ if(['update_record','create_record','change_note_history'].includes(cmd)&&editing){
    const job=queue.then(async()=>{
-     const row=await api(cmd,{...args,expected:versions.get(args.id)})
+     const row=await api(cmd,{...args,expected:args.expected??versions.get(args.id)})
      versions.set(row.id,row.updated_at)
      return row
    })

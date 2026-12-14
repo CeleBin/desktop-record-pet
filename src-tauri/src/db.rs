@@ -270,6 +270,7 @@ pub fn run_migrations(conn: &Connection) -> AppResult<()> {
 
         let schema_version: i64 = conn.query_row("PRAGMA user_version", [], |row| row.get(0))?;
         if schema_version >= 1 {
+            conn.execute_batch(include_str!("note_history.sql"))?;
             return Ok(());
         }
 
@@ -454,6 +455,7 @@ pub fn run_migrations(conn: &Connection) -> AppResult<()> {
                 "foreign key check failed with {foreign_key_errors} violation(s)"
             )));
         }
+        conn.execute_batch(include_str!("note_history.sql"))?;
         conn.execute_batch("PRAGMA user_version = 1;")?;
         Ok(())
     })();

@@ -1,3 +1,4 @@
+import {enableHistory,listHistory,changeHistory} from './sqlite-history.mjs'
 import {createServer} from 'node:http'
 import {DatabaseSync} from 'node:sqlite'
 import {join,extname} from 'node:path'
@@ -22,7 +23,7 @@ function records(f={},id){
  [n.title,n.content].some(s=>(s||'').toLowerCase().includes((f.searchQuery||'').toLowerCase())))
  .slice(f.offset||0,f.limit?(f.offset||0)+f.limit:undefined)
 }
-function dispatch({cmd,id,filter,recordId,request,update,expected}){
+function dispatch({cmd,id,filter,recordId,request,update,expected,before,version}){
  switch(cmd){
   case 'get_all_settings':return all("select key,value from settings where key in ('theme','theme_mode','product_mode')")
   case 'list_note_folders':return all("select *,parent_id as parentId from folders where scope='note' order by sort_order")
@@ -30,6 +31,12 @@ function dispatch({cmd,id,filter,recordId,request,update,expected}){
   case 'get_record_detail':return records({},id)[0]??null
   case 'list_tags':return all('select * from tags')
   case 'list_record_tags':return records({},recordId)[0]?.tags||[]
+  case 'list_note_history':return listHistory(db,id,before)
+  case 'change_note_history':{
+    const writer=new DatabaseSync(path)
+    try{enableHistory(writer);changeHistory(writer,id,expected,version)}finally{writer.close()}
+    return records({},id)[0]
+  }
   case 'create_record':
   case 'update_record':{
     const create=cmd==='create_record'
@@ -38,6 +45,7 @@ function dispatch({cmd,id,filter,recordId,request,update,expected}){
     const now=new Date().toISOString()
     const writer=new DatabaseSync(path)
     try{
+      enableHistory(writer)
       if(create){
         id=randomUUID()
         writer.prepare("insert into records(id,type,title,content,source,status,folder_id,created_at,updated_at) values(?,'note',?,?,'quick-text','active',?,?,?)").run(id,data.title??null,data.content??'',data.folderId??null,now,now)

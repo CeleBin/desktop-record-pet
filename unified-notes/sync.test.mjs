@@ -87,7 +87,7 @@ test('首次备份可读，重复初始化不覆盖备份',async t=>{
  const file=join(dir,'backup.sqlite')
  const db=new DatabaseSync(join(dir,'test.db'))
  t.after(()=>{db.close();rmSync(dir,{recursive:true})})
- db.exec("create table records(title);insert into records values('原文')")
+ db.exec("create table records(id,type,title,content,status);insert into records values('n','note','原文','','active')")
  await setup(db,'me',file)
  db.exec("update records set title='新版'")
  await setup(db,'me',file)

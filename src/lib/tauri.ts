@@ -34,7 +34,7 @@ type ApiRecordWithRelations = RecordWithRelations & {
   knowledgeTopics?: RecordWithRelations["knowledge_topics"];
 };
 
-function normalizeRecordWithRelations(record: ApiRecordWithRelations): RecordWithRelations {
+export function normalizeRecordWithRelations(record: ApiRecordWithRelations): RecordWithRelations {
   return {
     ...record,
     attachment_links: record.attachment_links ?? record.attachmentLinks ?? [],
