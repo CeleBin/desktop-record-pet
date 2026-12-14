@@ -1,0 +1,7 @@
+*.sqlite*
+.env
+
+web-dist/
+*.log
+cloud-dist/
+node_modules/

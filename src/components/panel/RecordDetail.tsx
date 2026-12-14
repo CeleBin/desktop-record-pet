@@ -1263,7 +1263,7 @@ export function RecordDetail({
 
   return (
     <div className="flex h-full flex-col overflow-hidden">
-      {onBackToGraph && record.type !== "task" && (
+      {!import.meta.env.VITE_NOTES_ONLY && onBackToGraph && record.type !== "task" && (
         <div className="flex shrink-0 items-center justify-between gap-3 border-b border-primary/15 bg-primary/[5%] px-5 py-2">
           <span className="truncate text-[11px] text-text-muted">知识图谱 / {record.title || "当前记录"}</span>
           <button
@@ -1357,7 +1357,7 @@ export function RecordDetail({
             </button>
           )}
 
-          {!editingContent && !hasTask && (
+          {!import.meta.env.VITE_NOTES_ONLY && !editingContent && !hasTask && (
             <button
               type="button"
               onClick={() => void handleConvertToTask()}
@@ -1377,7 +1377,7 @@ export function RecordDetail({
             </button>
           )}
 
-          {growthPreviewEnabled && !editingContent && (
+          {!import.meta.env.VITE_NOTES_ONLY && growthPreviewEnabled && !editingContent && (
             <button
               type="button"
               onClick={() => void handleTriggerAi()}
@@ -1975,7 +1975,7 @@ export function RecordDetail({
               )}
 
               {/* AI Results */}
-              {growthPreviewEnabled && (visibleLatestAiResult || persistedLearningAnalysisEntries.length > 0 || legacyAiResults.length > 0) && (
+              {!import.meta.env.VITE_NOTES_ONLY && growthPreviewEnabled && (visibleLatestAiResult || persistedLearningAnalysisEntries.length > 0 || legacyAiResults.length > 0) && (
                 <section ref={aiSectionRef}>
                   <p className="mb-2 text-[10px] font-medium uppercase tracking-[0.2em] text-text0">
                     AI 分析
@@ -2100,7 +2100,7 @@ export function RecordDetail({
                 </section>
               )}
 
-              {growthPreviewEnabled && effectiveKnowledgeTopics.length > 0 && (
+              {!import.meta.env.VITE_NOTES_ONLY && growthPreviewEnabled && effectiveKnowledgeTopics.length > 0 && (
                 <section>
                   <p className="mb-2 text-[10px] font-medium uppercase tracking-[0.2em] text-text0">
                     待确认知识状态
@@ -2145,7 +2145,7 @@ export function RecordDetail({
                 </section>
               )}
               {/* AI Error */}
-              {growthPreviewEnabled && aiError && (
+              {!import.meta.env.VITE_NOTES_ONLY && growthPreviewEnabled && aiError && (
                 <section>
                   <div className="flex items-start gap-2.5 rounded-xl border border-danger/15 bg-danger/5 px-4 py-3">
                     <svg className="mt-0.5 h-4 w-4 shrink-0 text-danger" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>

@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>随记 · Desktop Record Pet</title><link rel="stylesheet" href="/style.css">
+<body>
+<form><h1>随记</h1><p>连接你的个人笔记库</p><input type="password" required placeholder="访问密钥" aria-label="访问密钥"> <button>连接</button><p role="alert"></p></form>
+<main hidden>
+<aside><header><strong>随记</strong><button id="new">＋ 新建</button></header>
+<input id="search" placeholder="搜索标题或正文" aria-label="搜索"><nav></nav></aside>
+<section><header><small>MARKDOWN</small><button id="refresh">刷新列表</button><button id="save">保存</button></header>
+<input id="title" maxlength="500" placeholder="无标题" aria-label="标题">
+<textarea placeholder="写下此刻的想法…" aria-label="正文"></textarea>
+<footer><output></output><button id="copy">另存副本</button><button id="delete">删除</button></footer></section>
+</main><script type="module" src="/app.js"></script></body></html>

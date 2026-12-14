@@ -169,7 +169,7 @@ export function RecordList({
               </p>
               <p className="mt-1 text-xs text-text-muted">
                 {viewMode === "tasks"
-                  ? "在记录详情中可将记录转为待办"
+                  ? (import.meta.env.VITE_NOTES_ONLY ? "选择笔记查看详情" : "在记录详情中可将记录转为待办")
                   : "点击右上角“新建笔记”开始记录"}
               </p>
             </div>
