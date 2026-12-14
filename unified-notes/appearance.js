@@ -29,6 +29,29 @@ export function appearance(bar) {
       })
     }
   }
+  const panel=document.createElement('dialog')
+  panel.setAttribute('aria-label','笔记设置')
+  panel.style.cssText='margin:auto;width:min(380px,92vw);padding:24px;border:1px solid var(--border);border-radius:16px;background:var(--surface);color:var(--text);box-shadow:0 12px 64px #0003'
+  panel.innerHTML='<h2 style="font-size:19px;font-weight:600">设置</h2><p style="margin:8px 0 20px;font-size:13px">外观偏好会自动保存在此浏览器。</p>'
+  const rows=[theme,mode].map(select=>{
+    const label=document.createElement('label')
+    label.style.cssText='display:flex;justify-content:space-between;align-items:center;margin:16px 0'
+    label.textContent=select.title
+    panel.append(label)
+    return label
+  })
+  const done=document.createElement('button')
+  done.textContent='完成'
+  done.style.cssText='display:block;margin:24px 0 0 auto;padding:6px 18px;background:var(--bg);border:1px solid var(--border);border-radius:8px;cursor:pointer'
+  done.onclick=()=>panel.close()
+  panel.append(done)
+  document.body.append(panel)
+  window.addEventListener('notes-open-settings',()=>{
+    rows[0].append(theme)
+    rows[1].append(mode)
+    panel.showModal()
+  })
+  panel.onclose=()=>bar.append(theme,mode)
   return (entries=[])=>{
     const settings=Object.fromEntries(entries.map(({key,value})=>[key,value]))
     theme.value=parseTheme(saved?.theme??settings.theme??'midnight-amber')
