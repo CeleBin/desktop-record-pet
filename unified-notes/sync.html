@@ -1,0 +1,15 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>桌宠 · 笔记同步</title>
+<style>
+body{font:16px/1.7 system-ui;background:#f5eee0;color:#2d2418;margin:8vh auto;padding:24px;max-width:600px}
+main{background:#fcf8f0;border:1px solid #dacdb5;padding:32px;border-radius:18px}
+input,button{box-sizing:border-box;padding:10px 14px;font:inherit;border-radius:9px;border:1px solid #dacdb5;margin:6px 0}
+input{width:100%}button{cursor:pointer;background:#684b2c;color:white}small{display:block;color:#745e46}output{font-weight:bold}
+</style><main><h2>笔记同步</h2>
+<form hidden><input type=email required placeholder="笔记账号邮箱" autocomplete=username>
+<input type=password required placeholder="笔记账号密码" autocomplete=current-password><button>登录并核对账号</button></form>
+<section hidden><p id="user"></p><small id="last"></small>
+<p>首次同步会备份本地数据库，绑定此账号并双向写入笔记。冲突时另存本地副本，网页删除会在桌宠归档，本地删除会在云端软删除。请先保存并退出正在编辑的笔记。</p>
+<button id="once">立即同步</button> <button id="auto">开启自动同步</button> <button id="logout">退出登录</button>
+</section><p><output>连接中…</output></p>
+<small>自动同步每分钟运行一次。终端需保持运行，关闭终端即停止。附件文件不参与同步。同步后请重新打开笔记查看。</small>
+</main><script src="/panel.js"></script></html>

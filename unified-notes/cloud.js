@@ -132,6 +132,8 @@ async function start(signIn){
     document.body.prepend(bar)
     document.querySelector('#root').style.height='calc(100dvh - 34px)'
     await import('../src/main.tsx')
+    const {addHistory}=await import('./history.js')
+    addHistory({bar,client,cache,save,pending:()=>queue,status})
   }catch(e){
     if(login.isConnected)message.textContent=e.message||'连接失败，请检查项目配置'
     else status('界面加载失败，请重新读取')

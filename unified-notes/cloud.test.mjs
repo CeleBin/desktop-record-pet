@@ -21,6 +21,9 @@ test('按用户隔离、阻止越权、冲突及重复导入',async t=>{
   const sql=readFileSync(new URL('./schema.sql',import.meta.url),'utf8')
   await db.exec(sql)
   await db.exec(sql)
+  const history=readFileSync(new URL('./history.sql',import.meta.url),'utf8')
+  await db.exec(history)
+  await db.exec(history)
   await db.exec('set role anon')
   await assert.rejects(db.query('select * from pet_items'),/permission denied/)
   await db.exec(`reset role;set role authenticated;set app.uid='${a}'`)
@@ -30,7 +33,15 @@ test('按用户隔离、阻止越权、冲突及重复导入',async t=>{
   const edit="update pet_items set body='{}' where version=1 returning version"
   assert.equal((await db.query(edit)).rows[0].version,2)
   assert.equal((await db.query(edit)).rows.length,0)
+  const revisions='select version,content from pet_note_history order by version'
+  assert.equal((await db.query(revisions)).rows.length,0)
+  await db.exec(`update pet_items set body='{"content":"第一版"}';
+    update pet_items set body='{"content":"第二版"}';
+    update pet_items set body='{"content":"第一版"}';`)
+  assert.deepEqual((await db.query(revisions)).rows.map(x=>x.content),[null,'第一版','第二版'])
+  await assert.rejects(db.query('delete from pet_note_history'))
   await db.exec(`set app.uid='${b}'`)
+  assert.equal((await db.query(revisions)).rows.length,0)
   assert.equal((await db.query('select * from pet_items')).rows.length,0)
   assert.equal((await db.query('update pet_items set deleted=true returning id')).rows.length,0)
   await assert.rejects(db.query(`insert into pet_items(owner,kind,id,body) values ('${a}','note','x','{}')`))
