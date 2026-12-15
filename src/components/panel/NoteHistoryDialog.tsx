@@ -23,6 +23,19 @@ export function NoteHistoryDialog({ record, dirty, onRestore }: {
   const generation = useRef(0);
   const [rows, setRows] = useState<Revision[]>([]);
   const [selected, select] = useState<Revision | null>(null);
+  const [expanded, setExpanded] = useState(false);
+  // Keep all snapshots and protected revisions. Only fold older ungrouped edits.
+  let anchor = Infinity;
+  const compact = rows.filter(row => {
+    const time = Date.parse(row.saved_at);
+    if (row.reason !== "edit" && row.reason != null) {
+      anchor = Infinity;
+      return true;
+    }
+    if (anchor >= time && anchor - time < 300_000) return false;
+    anchor = time;
+    return true;
+  });
   const [compare, setCompare] = useState(false);
   const [more, setMore] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -48,6 +61,7 @@ export function NoteHistoryDialog({ record, dirty, onRestore }: {
   }
 
   function open() {
+    setExpanded(false);
     setOriginal(record);
     select(null);
     setCompare(false);
@@ -93,7 +107,12 @@ export function NoteHistoryDialog({ record, dirty, onRestore }: {
       <section>
         <nav aria-label="版本列表">
           <button aria-pressed={!selected} onClick={() => { select(null); setCompare(false); }}>当前版本</button>
-          {rows.map(row => <button key={row.version} aria-pressed={row.version === selected?.version}
+          {compact.length < rows.length && (
+            <button onClick={() => { setExpanded(!expanded); select(null); setCompare(false); }}>
+              {expanded ? "折叠密集记录" : "展开另外 " + (rows.length - compact.length) + " 条记录"}
+            </button>
+          )}
+          {(expanded ? rows : compact).map(row => <button key={row.version} aria-pressed={row.version === selected?.version}
             onClick={() => select(row)}>
             v{row.version} {row.reason === "manual" ? "· 手动快照" : ""}
             <small>{new Date(row.saved_at).toLocaleString("zh-CN")}</small>

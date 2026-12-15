@@ -15,25 +15,6 @@ drop policy if exists history_owner on public.pet_note_history;
 create policy history_owner on public.pet_note_history for select to authenticated
   using (owner=(select auth.uid()));
 
-create or replace function public.save_pet_revision() returns trigger
-language plpgsql security definer set search_path='' as $$
-begin
-  insert into public.pet_note_history(owner,note_id,version,title,content)
-    values(old.owner,old.id,old.version,old.body->>'title',old.body->>'content');
-  return new;
-end;
-$$;
-revoke all on function public.save_pet_revision() from public,anon,authenticated;
-drop trigger if exists pet_history on public.pet_items;
-create trigger pet_history after update on public.pet_items
-for each row when (
-  old.kind='note' and not old.deleted and
-  (new.deleted or (old.body->>'title') is distinct from (new.body->>'title')
-   or (old.body->>'content') is distinct from (new.body->>'content'))
-) execute function public.save_pet_revision();
-commit;
-
-begin;
 alter table public.pet_note_history add column if not exists reason text not null default 'edit';
 
 -- Lock the current row and reserve its version number for the snapshot.
@@ -53,4 +34,37 @@ end;
 $$;
 revoke all on function public.snapshot_pet_note(text,integer) from public,anon;
 grant execute on function public.snapshot_pet_note(text,integer) to authenticated;
+commit;
+
+begin;
+create or replace function public.save_pet_revision() returns trigger
+language plpgsql security definer set search_path='' as $$
+declare
+  auto_edit boolean := coalesce(new.body->>'_petAutoBase' = old.version::text,false);
+  last_at timestamptz;
+  last_reason text;
+begin
+  new.body := new.body - '_petAutoBase';
+  if not new.deleted and (old.body->>'title') is not distinct from (new.body->>'title')
+    and (old.body->>'content') is not distinct from (new.body->>'content') then
+    return new;
+  end if;
+  if auto_edit and not new.deleted then
+    select saved_at,reason into last_at,last_reason from public.pet_note_history
+      where owner=old.owner and note_id=old.id order by version desc limit 1;
+    if last_reason in ('auto','manual') and last_at > now()-interval '5 minutes' then
+      return new;
+    end if;
+  end if;
+  insert into public.pet_note_history(owner,note_id,version,title,content,reason)
+    values(old.owner,old.id,old.version,old.body->>'title',old.body->>'content',
+      case when new.deleted then 'delete' when auto_edit then 'auto' else 'protected' end);
+  return new;
+end;
+$$;
+revoke all on function public.save_pet_revision() from public,anon,authenticated;
+drop trigger if exists pet_history on public.pet_items;
+create trigger pet_history before update on public.pet_items
+for each row when (old.kind='note' and not old.deleted)
+execute function public.save_pet_revision();
 commit;

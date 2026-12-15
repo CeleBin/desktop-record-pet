@@ -61,11 +61,13 @@ function list(f={}){
     .sort((a,b)=>Date.parse(b.created_at)-Date.parse(a.created_at))
     .slice(f.offset||0,f.limit?(f.offset||0)+f.limit:undefined)
 }
-async function save(kind,id,patch,deleted=false){
+async function save(kind,id,patch,deleted=false,autoEdit=false){
   const old=cache[kind].get(id)
   if(id&&!old)throw Error('记录不存在')
   const now=new Date().toISOString()
   const body={...(old?.body||{created_at:now}),...patch,updated_at:now}
+  delete body._petAutoBase
+  if(autoEdit&&old)body._petAutoBase=old.version
   const query=old?table().update({body,deleted}).eq('kind',kind).eq('id',id).eq('version',old.version)
     :table().insert({kind,id:crypto.randomUUID(),body})
   const {data,error}=await query.select('id,kind,body,version').maybeSingle()
@@ -82,7 +84,7 @@ function write(cmd,{id,request:r,update,recordId,folderId,tagIds,name,color,pare
       return save('note',null,{title:r.title??null,content:r.content??'',source:r.source,folderId:r.folderId??null,tagIds:[]})
     case 'update_record':
       if(update.status)break
-      return save('note',id,Object.fromEntries(Object.entries(update).filter(([k,v])=>['title','content'].includes(k)&&typeof v==='string')))
+      return save('note',id,Object.fromEntries(Object.entries(update).filter(([k,v])=>['title','content'].includes(k)&&typeof v==='string')),false,true)
     case 'delete_record':return save('note',id,{},true)
     case 'move_note_to_folder':return save('note',recordId,{folderId:folderId??null})
     case 'set_record_tags':return save('note',recordId,{tagIds})
